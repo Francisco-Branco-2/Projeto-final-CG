@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
         Avatar avatar = criarAvatar();
         std::cout << "W/↑ e S/↓: acelerar ou travar. Prima de novo após parar para inverter.\n"
                      "A/← e D/→: virar a roda dianteira e curvar enquanto avança.\n"
-                     "Ao colidir com uma árvore, a bicicleta pára; desvia ou recua para continuar.\n"
+                     "Ao colidir com um obstáculo, a bicicleta pára; desvia ou recua para continuar.\n"
                      "Espaço: pausa | R: reiniciar | B: oscilação da câmara | C: mudar vista | M: vista aérea | Esc: sair\n";
         constexpr float escala = 0.5f;
         constexpr float entreEixos = 1.225f * escala;
@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
                                      {fimColisao.x, fimColisao.z},
                                      raioBicicleta, cena.obstaculos)) {
                 if (!controlos.colisaoAnterior)
-                    std::cout << "Colisão com uma árvore. Recua para continuar.\n";
+                    std::cout << "Colisão com um obstáculo. Recua para continuar.\n";
                 controlos.colisaoAnterior = true;
                 movimento.pararPorColisao(distanciaAnterior);
                 controlos.desvioLateral = desvioAnterior;

@@ -10,6 +10,13 @@ uniform vec3 olho;
 uniform vec2 altitudes;
 uniform vec2 origem;
 uniform int tipo;
+// Centro e direção de avanço em XZ.
+uniform vec4 partida, meta;
+vec2 localXZ(vec4 base) {
+    vec2 d = ponto.xz-base.xy;
+    return vec2(dot(d,vec2(base.w,-base.z)),dot(d,base.zw));
+}
+const int ESTRUTURAS = 3;
 const int VEGETACAO = 1;
 const int TRILHO = 2;
 out vec4 cor;
@@ -28,7 +35,16 @@ void main() {
     vec3 n = normalize(N);
     vec3 material;
     float brilho = 0.01;
-    if (tipo == VEGETACAO) {
+    float sombra = 1.0;
+    if (tipo == ESTRUTURAS) {
+        const vec3 cores[5] = vec3[5](vec3(.91,.033,.052),vec3(.52,.012,.024),
+            vec3(.115,.12,.14),vec3(.73,.76,.8),vec3(1,.105,.08));
+        material = cores[int(coordenadas.x+.5)] * coordenadas.y;
+        vec3 v = normalize(olho-ponto);
+        if (dot(n,v)<0.0) n = -n;
+        brilho = .23;
+        material *= .98+.21*max(n.y,0.0)+.16*pow(1.0-max(0.0,dot(n,v)),3.0);
+    } else if (tipo == VEGETACAO) {
         material = mix(vec3(0.25,0.17,0.08), vec3(0.12,0.32,0.065), coordenadas.x);
         material *= 0.65 + 0.65*coordenadas.y;
         if (coordenadas.x > 1.5) {
@@ -66,6 +82,26 @@ void main() {
             vec3 rugosidade = vec3(cascalho.r-0.58,0.0,terraBatida.r-0.667);
             relevo = mix(relevo,rugosidade*(0.25+0.55*margem),faixa);
         }
+        // Pintura no próprio piso, sem sobrepor planos à pista.
+        vec2 p = localXZ(partida);
+        vec2 m = localXZ(meta);
+        sombra = .65+.35*smoothstep(1.2,2.9,length(m));
+        if (abs(p.x)<1.15 && p.y>=-1.45 && p.y<=4.2) {
+            float bordo = abs(p.x);
+            material = vec3(.78,.023,.04);
+            if (bordo<.81) material = vec3(.19,.185,.20)
+                * (.82+.18*smoothstep(.04,.18,fract(p.y*18.0)));
+            if (abs(bordo-.845)<.035) material = vec3(.96);
+            if (p.y<1.38) sombra = .72;
+            relevo = vec3(0);
+        }
+        // Quatro filas de doze quadrados, transversais à chegada.
+        if (abs(m.x)<1.2 && abs(m.y+.4)<.4) {
+            vec2 casa = floor(m*5.0);
+            material = vec3(mix(.024,1.12,mod(casa.x+casa.y,2.0)));
+            relevo = vec3(0);
+            brilho = .003;
+        }
         n = normalize(n + relevo);
     }
 
@@ -80,6 +116,8 @@ void main() {
     vec3 ambiente = vec3(0.32,0.36,0.43);
     vec3 iluminado = material * ambiente + visibilidade * vec3(1.18,1.10,0.93)
                      * (material*difusa + vec3(especular));
+    if (tipo == ESTRUTURAS) iluminado += material*.23;
+    iluminado *= sombra;
     float nevoa = 0.34*smoothstep(18.0,250.0,distance(olho,ponto));
     cor = vec4(mix(iluminado,vec3(0.77,0.81,0.86),nevoa),1.0);
 }

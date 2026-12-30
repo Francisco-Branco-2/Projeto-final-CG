@@ -46,6 +46,11 @@ void camada(Terreno &m, glm::vec3 base, float raio, float altura, bool copa, flo
 Vegetacao criarVegetacao(const Terreno &t, const Percurso &percurso) {
     Vegetacao vegetacao;
     Terreno &m = vegetacao.malha;
+    auto zonaLivre = [&](float x, float z, float margem) {
+        auto distancia = [&](glm::vec3 p) { return glm::length(glm::vec2(x-p.x,z-p.z)); };
+        return distancia(percurso.amostras.front()) < 2.4f+margem ||
+               distancia(percurso.amostras.back()) < 3.8f+margem;
+    };
     // A semente fixa mantém a paisagem igual em cada execução.
     std::mt19937 gerador(42);
     std::uniform_real_distribution<float> sorteio(0.f, 1.f);
@@ -64,6 +69,7 @@ Vegetacao criarVegetacao(const Terreno &t, const Percurso &percurso) {
             if (!livre) continue;
             float h = 2.1f + 3.2f*sorteio(gerador);
             float tom = sorteio(gerador);
+            if (zonaLivre(x,z,1.2f)) continue;
             vegetacao.obstaculos.push_back({{x,z}, h*0.21f});
             camada(m, {x,y-0.3f,z}, h*0.022f, h*0.45f+0.3f, false, tom);
             camada(m, {x,y+h*0.24f,z}, h*0.21f, h*0.52f, true, tom);
@@ -84,6 +90,7 @@ Vegetacao criarVegetacao(const Terreno &t, const Percurso &percurso) {
                 glm::vec3 haste(std::cos(ang),0,std::sin(ang));
                 auto p=centro+haste*.03f;
                 p.y=t.getHeight(p.x,p.z)-.012f;
+                if (zonaLivre(p.x,p.z,0.f)) continue;
                 auto ponta=p+haste*.052f+glm::vec3(0,.055f+.14f*sorteio(gerador),0);
                 auto largura=glm::vec3(haste.z,0,-haste.x)*.012f;
                 face(m,p-largura,p+largura,ponta,{2.f,tom});

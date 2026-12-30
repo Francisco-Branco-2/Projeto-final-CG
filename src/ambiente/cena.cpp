@@ -1,3 +1,4 @@
+#include "ambiente/estruturas.h"
 #include "ambiente/cena.h"
 #include "ambiente/compute.h"
 #include "ambiente/trilho/percurso.h"
@@ -134,6 +135,29 @@ Cena criarCena(const Terreno &terreno, const Percurso &percurso) {
     cena.obstaculos = std::move(vegetacao.obstaculos);
     cena.trilho = carregarTrilho(terreno, percurso);
     glUseProgram(cena.programa);
+    const auto &p = percurso.amostras;
+    Referencial partida(p.front(),p[1]-p.front());
+    Referencial meta(p.back(),p.back()-p[p.size()-2]);
+    Terreno estruturas;
+    criarPartida(estruturas,terreno,partida);
+    criarTenda(estruturas,terreno,meta);
+    cena.estruturas = carregar(estruturas);
+    auto configurar = [&](const char *nome, const Referencial &r) {
+        glUniform4f(glGetUniformLocation(cena.programa,nome),
+                    r.centro.x,r.centro.z,r.frente.x,r.frente.z);
+    };
+    configurar("partida",partida);
+    configurar("meta",meta);
+    auto obstaculo = [&](glm::vec3 centro, float raio) {
+        cena.obstaculos.push_back({{centro.x,centro.z},raio});
+    };
+    for (float x : {-1.15f,1.15f})
+        for (int i=-5;i<=5;i++)
+            obstaculo(partida.ponto(x,0,i*.27f),.16f);
+    for (int i=0;i<6;i++) {
+        float a = glm::radians(60.f*i);
+        obstaculo(meta.ponto(3.6f*std::cos(a),0,3.6f*std::sin(a)),.22f);
+    }
     const char *nomes[] = {"relva", "terra", "rocha"};
     for (int i = 0; i < 3; i++) {
         glActiveTexture(GL_TEXTURE0 + i);
@@ -166,7 +190,7 @@ void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm
     glUniformMatrix4fv(cena.matriz, 1, GL_FALSE, glm::value_ptr(MVP));
     glUniform3fv(cena.olho, 1, glm::value_ptr(olho));
 
-    enum { SOLO = 0, VEGETACAO = 1, TRILHO = 2 };
+    enum { SOLO = 0, VEGETACAO = 1, TRILHO = 2, ESTRUTURAS = 3 };
     glUniform1i(cena.tipo, SOLO);
     desenhar(cena.solo);
     glUniform1i(cena.tipo, VEGETACAO);
@@ -177,6 +201,8 @@ void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm
     glPolygonOffset(0.f, -2.f);
     desenhar(cena.trilho);
     glDisable(GL_POLYGON_OFFSET_FILL);
+    glUniform1i(cena.tipo, ESTRUTURAS);
+    desenhar(cena.estruturas);
     desenharCeu(cena.ceu, P, V);
 }
 
@@ -185,6 +211,7 @@ void libertarCena(const Cena &cena) {
     libertar(cena.solo);
     libertar(cena.arvores);
     libertar(cena.trilho);
+    libertar(cena.estruturas);
     glDeleteTextures(3, cena.texturas);
     glDeleteProgram(cena.programa);
     libertarSkybox(cena.ceu);

@@ -1,3 +1,4 @@
+#include "ambiente/estruturas.h"
 #include "ambiente/trilho/percurso.h"
 #include "ambiente/trilho/spline.h"
 #include <algorithm>
@@ -219,5 +220,19 @@ void moldarEncosta(Terreno &t) {
             // A mistura com a encosta é feita após determinar a distância mínima.
             v.y=glm::mix(altura,original[n],glm::smoothstep(1.35f,10.f,r));
         }
+    }
+
+    // A plataforma e a rampa fazem parte do próprio solo. Assim, as rodas,
+    // a câmara e a iluminação usam a mesma superfície que o desenho.
+    const Referencial partida(linha.front(),linha[1]-linha.front());
+    for (auto &v : t.vertices) {
+        auto d = v.posicao - partida.centro;
+        float x = std::abs(glm::dot(d,partida.lateral));
+        float z = glm::dot(d,partida.frente);
+        float peso = (1.f-glm::smoothstep(1.7f,3.3f,x))*glm::smoothstep(-3.6f,-1.8f,z);
+        float rampa = glm::smoothstep(1.35f,4.35f,z);
+        v.posicao.y = glm::mix(v.posicao.y,45.68f,peso*(1.f-rampa));
+        float distancia = glm::distance(plano(v.posicao),plano(linha.back()));
+        v.posicao.y = glm::mix(15.f,v.posicao.y,glm::smoothstep(4.1f,8.f,distancia));
     }
 }

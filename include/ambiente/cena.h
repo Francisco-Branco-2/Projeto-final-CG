@@ -10,7 +10,7 @@ struct Malha {
 };
 
 struct Cena {
-    Malha solo, arvores, trilho;
+    Malha solo, arvores, trilho, estruturas;
     std::vector<ObstaculoCircular> obstaculos;
     Skybox ceu;
     GLuint programa, texturas[3];

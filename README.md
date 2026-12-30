@@ -57,7 +57,7 @@ Ao largar W e S, a bicicleta abranda gradualmente. Para inverter o sentido, trav
 Ao largar W/↑, os pedais param na posição atual, embora as rodas continuem a girar por inércia.
 O movimento acelera progressivamente, abranda por resistência ao rolamento e trava mais depressa com S/↓. O limite é 6,5 unidades de mundo por segundo para a frente e 1,5 em recuo.
 A direção desloca a bicicleta gradualmente, apenas enquanto se move, e permanece limitada à largura do trilho.
-Ao colidir com uma árvore, a bicicleta pára; recua para evitar o obstáculo.
+A descida começa numa cabine vermelha com rampa e termina na faixa axadrezada sob a tenda vermelha. Se a bicicleta parar ao tocar numa árvore ou num apoio, recua e ajusta a direção.
 
 ### Créditos
 
