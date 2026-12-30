@@ -1,6 +1,10 @@
 #include "comum/inicializarGL.h"
 #include "ambiente/cena.h"
+#include "ambiente/trilho/percurso.h"
+#include "ambiente/trilho/spline.h"
 #include <GLFW/glfw3.h>
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
@@ -27,19 +31,48 @@ int main() {
     try {
         GLFWwindow *janela = criarJanela();
         Terreno terreno = prepararTerreno("build/serra.pgm");
-        Cena cena = criarCena(terreno);
-        glm::vec3 olho(0, 39, 106);
+        Percurso percurso = criarPercurso(terreno);
+        Spline spline(percurso.pontosControlo);
+        Cena cena = criarCena(terreno, percurso);
+        float progresso = 0.f;
+        double instanteAnterior = glfwGetTime();
+        const float velocidade = 0.08f;
 
         while (!glfwWindowShouldClose(janela)) {
             glfwPollEvents();
             if (glfwGetKey(janela, GLFW_KEY_ESCAPE)) break;
+            const double instanteAtual = glfwGetTime();
+            const float delta = std::min(
+                static_cast<float>(instanteAtual - instanteAnterior), 0.1f);
+            instanteAnterior = instanteAtual;
+
+            const int avancar =
+                glfwGetKey(janela, GLFW_KEY_W) || glfwGetKey(janela, GLFW_KEY_UP);
+            const int recuar =
+                glfwGetKey(janela, GLFW_KEY_S) || glfwGetKey(janela, GLFW_KEY_DOWN);
+            progresso = std::clamp(
+                progresso + (avancar - recuar) * velocidade * delta, 0.f, 1.f);
+
             int largura, altura;
             glfwGetFramebufferSize(janela, &largura, &altura);
             if (largura == 0 || altura == 0) {
                 glfwWaitEvents();
                 continue;
             }
-            desenharCena(cena, largura, altura, olho);
+
+            const glm::vec2 posicao = spline.posicao(progresso);
+            const glm::vec2 tangente = spline.tangente(progresso);
+            const float comprimento = glm::length(tangente);
+            if (!std::isfinite(comprimento) || comprimento <= 1e-6f)
+                throw std::runtime_error("Tangente inválida no percurso");
+            const glm::vec2 direcao = tangente / comprimento;
+            const glm::vec2 posicaoAlvo = posicao + 8.f * direcao;
+            const glm::vec3 olho(
+                posicao.x, terreno.getHeight(posicao.x, posicao.y) + 1.8f, posicao.y);
+            const glm::vec3 alvo(
+                posicaoAlvo.x, terreno.getHeight(posicaoAlvo.x, posicaoAlvo.y) + 1.4f,
+                posicaoAlvo.y);
+            desenharCena(cena, largura, altura, olho, alvo);
             glfwSwapBuffers(janela);
         }
         libertarCena(cena);

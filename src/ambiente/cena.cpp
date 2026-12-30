@@ -1,5 +1,6 @@
 #include "ambiente/cena.h"
 #include "ambiente/compute.h"
+#include "ambiente/trilho/percurso.h"
 #include "ambiente/texturas.h"
 #include "ambiente/vegetacao.h"
 #include <glm/gtc/matrix_transform.hpp>
@@ -67,6 +68,21 @@ Malha carregar(const Terreno &t) {
     return {vao,vbo,ebo,GLsizei(t.indices.size())};
 }
 
+Malha carregar(const MalhaPercurso &m) {
+    GLuint vao, vbo, ebo;
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, m.vertices.size()*sizeof(Vertice), m.vertices.data(), GL_STATIC_DRAW);
+    glGenBuffers(1, &ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, m.indices.size()*sizeof(unsigned), m.indices.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertice), nullptr);
+    glEnableVertexAttribArray(0);
+    return {vao,vbo,ebo,GLsizei(m.indices.size())};
+}
+
 void desenhar(const Malha &m) {
     glBindVertexArray(m.vao);
     glDrawElements(GL_TRIANGLES,m.quantidade,GL_UNSIGNED_INT,nullptr);
@@ -90,15 +106,18 @@ Terreno prepararTerreno(const char *mapa) {
     return terreno;
 }
 
-Cena criarCena(const Terreno &terreno) {
+Cena criarCena(const Terreno &terreno, const Percurso &percurso) {
     Cena cena;
     cena.programa = ligar({shader(GL_VERTEX_SHADER,"shaders/terreno/terreno.vert"),
                               shader(GL_FRAGMENT_SHADER,"shaders/terreno/terreno.frag")});
+    cena.programaTrilho = ligar({shader(GL_VERTEX_SHADER,"shaders/trilho/trilho.vert"),
+                                 shader(GL_FRAGMENT_SHADER,"shaders/trilho/trilho.frag")});
     GLuint ceu = ligar({shader(GL_VERTEX_SHADER,"shaders/skybox/skybox.vert"),
                         shader(GL_FRAGMENT_SHADER,"shaders/skybox/skybox.frag")});
     cena.ceu = criarSkybox(ceu);
     cena.solo = carregar(terreno);
     cena.arvores = carregar(criarVegetacao(terreno));
+    cena.trilho = carregar(criarMalhaPercurso(terreno, percurso));
     glUseProgram(cena.programa);
     const char *nomes[] = {"relva", "terra", "rocha"};
     for (int i = 0; i < 3; i++) {
@@ -107,19 +126,20 @@ Cena criarCena(const Terreno &terreno) {
         glUniform1i(glGetUniformLocation(cena.programa, nomes[i]), i);
     }
     cena.matriz = glGetUniformLocation(cena.programa, "MVP");
+    cena.matrizTrilho = glGetUniformLocation(cena.programaTrilho, "MVP");
     cena.plantas = glGetUniformLocation(cena.programa, "vegetacao");
     cena.olho = glGetUniformLocation(cena.programa, "olho");
     glEnable(GL_DEPTH_TEST);
     return cena;
 }
 
-void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho) {
+void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm::vec3 alvo) {
     glViewport(0, 0, largura, altura);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(cena.programa);
 
     // Os vértices já estão no espaço do mundo, por isso M é a identidade.
-    glm::mat4 V = glm::lookAt(olho, glm::vec3(0,26,0), glm::vec3(0,1,0));
+    glm::mat4 V = glm::lookAt(olho, alvo, glm::vec3(0,1,0));
     glm::mat4 P = glm::perspective(glm::radians(30.f), float(largura)/altura, 0.5f, 500.f);
     glm::mat4 MVP = P * V;
     glUniformMatrix4fv(cena.matriz, 1, GL_FALSE, glm::value_ptr(MVP));
@@ -129,6 +149,9 @@ void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho) {
     desenhar(cena.solo);
     glUniform1i(cena.plantas, 1);
     desenhar(cena.arvores);
+    glUseProgram(cena.programaTrilho);
+    glUniformMatrix4fv(cena.matrizTrilho, 1, GL_FALSE, glm::value_ptr(MVP));
+    desenhar(cena.trilho);
     desenharCeu(cena.ceu, P, V);
 }
 
@@ -136,7 +159,9 @@ void libertarCena(const Cena &cena) {
     glUseProgram(0);
     libertar(cena.solo);
     libertar(cena.arvores);
+    libertar(cena.trilho);
     glDeleteTextures(3, cena.texturas);
     glDeleteProgram(cena.programa);
+    glDeleteProgram(cena.programaTrilho);
     libertarSkybox(cena.ceu);
 }
