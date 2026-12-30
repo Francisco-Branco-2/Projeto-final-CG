@@ -43,8 +43,9 @@ void camada(Terreno &m, glm::vec3 base, float raio, float altura, bool copa, flo
 }
 }
 
-Terreno criarVegetacao(const Terreno &t, const Percurso &percurso) {
-    Terreno m;
+Vegetacao criarVegetacao(const Terreno &t, const Percurso &percurso) {
+    Vegetacao vegetacao;
+    Terreno &m = vegetacao.malha;
     // A semente fixa mantém a paisagem igual em cada execução.
     std::mt19937 gerador(42);
     std::uniform_real_distribution<float> sorteio(0.f, 1.f);
@@ -59,10 +60,11 @@ Terreno criarVegetacao(const Terreno &t, const Percurso &percurso) {
             if (std::abs(t.getHeight(x+1,z)-y) > 0.5f ||
                 std::abs(t.getHeight(x,z+1)-y) > 0.5f) continue;
             bool livre=true;
-            for(auto p:percurso.amostras) if ((x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<6.f) { livre=false; break; }
+            for(auto p:percurso.amostras) if ((x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<2.25f) { livre=false; break; }
             if (!livre) continue;
             float h = 2.1f + 3.2f*sorteio(gerador);
             float tom = sorteio(gerador);
+            vegetacao.obstaculos.push_back({{x,z}, h*0.21f});
             camada(m, {x,y-0.3f,z}, h*0.022f, h*0.45f+0.3f, false, tom);
             camada(m, {x,y+h*0.24f,z}, h*0.21f, h*0.52f, true, tom);
             camada(m, {x,y+h*0.68f,z}, h*0.135f, h*0.44f, true, tom);
@@ -88,5 +90,5 @@ Terreno criarVegetacao(const Terreno &t, const Percurso &percurso) {
             }
         }
     }
-    return m;
+    return vegetacao;
 }

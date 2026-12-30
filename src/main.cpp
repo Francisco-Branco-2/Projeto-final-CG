@@ -4,6 +4,7 @@
 #include "ambiente/trilho/navegacao.h"
 #include "ambiente/trilho/movimento.h"
 #include "ambiente/trilho/bicicleta.h"
+#include "ambiente/trilho/colisao.h"
 #include "ambiente/avatar.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <GLFW/glfw3.h>
@@ -13,9 +14,14 @@
 
 struct Controlos {
     Movimento movimento;
+    float fasePedais = 0.f;
+    float direcaoRoda = 0.f;
+    float desvioLateral = 0.f;
+    float guinada = 0.f;
     bool oscilacao = true;
     bool seguir = false;
     bool mapaAereo = false;
+    bool colisaoAnterior = false;
 };
 
 void tecla(GLFWwindow *janela, int codigo, int, int acao, int) {
@@ -24,7 +30,14 @@ void tecla(GLFWwindow *janela, int codigo, int, int acao, int) {
     switch (codigo) {
         case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(janela, GLFW_TRUE); break;
         case GLFW_KEY_SPACE: c.movimento.alternarPausa(); break;
-        case GLFW_KEY_R: c.movimento.reiniciar(); break;
+        case GLFW_KEY_R:
+            c.movimento.reiniciar();
+            c.fasePedais = 0.f;
+            c.direcaoRoda = 0.f;
+            c.desvioLateral = 0.f;
+            c.guinada = 0.f;
+            c.colisaoAnterior = false;
+            break;
         case GLFW_KEY_M: c.mapaAereo = !c.mapaAereo; break;
         case GLFW_KEY_C: c.mapaAereo = false; c.seguir = !c.seguir; break;
         case GLFW_KEY_B: c.oscilacao = !c.oscilacao; break;
@@ -66,7 +79,13 @@ int main(int argc, char **argv) {
         Cena cena = criarCena(terreno, percurso);
         Avatar avatar = criarAvatar();
         std::cout << "W/↑ e S/↓: acelerar ou travar. Prima de novo após parar para inverter.\n"
+                     "A/← e D/→: virar a roda dianteira e curvar enquanto avança.\n"
+                     "Ao colidir com uma árvore, a bicicleta pára; desvia ou recua para continuar.\n"
                      "Espaço: pausa | R: reiniciar | B: oscilação da câmara | C: mudar vista | M: vista aérea | Esc: sair\n";
+        constexpr float escala = 0.5f;
+        constexpr float entreEixos = 1.225f * escala;
+        constexpr float raioRoda = 0.3688f * escala;
+        constexpr float raioBicicleta = 0.4f;
         double anterior = glfwGetTime();
         while (!glfwWindowShouldClose(janela)) {
             glfwPollEvents();
@@ -82,14 +101,56 @@ int main(int argc, char **argv) {
             const double delta = std::min(agora - anterior, 0.25);
             anterior = agora;
             Movimento &movimento = controlos.movimento;
-            movimento.atualizar(delta,
-                glfwGetKey(janela, GLFW_KEY_W) || glfwGetKey(janela, GLFW_KEY_UP),
-                glfwGetKey(janela, GLFW_KEY_S) || glfwGetKey(janela, GLFW_KEY_DOWN));
+            const double distanciaAnterior = movimento.distancia();
+            const float desvioAnterior = controlos.desvioLateral;
+            const PoseBicicleta bikeAnterior = posicionarBicicleta(
+                navegacao, terreno, static_cast<float>(distanciaAnterior),
+                movimento.velocidade(), entreEixos, raioRoda,
+                desvioAnterior, controlos.guinada);
+            const bool avancar =
+                glfwGetKey(janela, GLFW_KEY_W) || glfwGetKey(janela, GLFW_KEY_UP);
+            const bool recuar =
+                glfwGetKey(janela, GLFW_KEY_S) || glfwGetKey(janela, GLFW_KEY_DOWN);
+            movimento.atualizar(delta, avancar, recuar);
+            const bool esquerda =
+                glfwGetKey(janela, GLFW_KEY_A) || glfwGetKey(janela, GLFW_KEY_LEFT);
+            const bool direita =
+                glfwGetKey(janela, GLFW_KEY_D) || glfwGetKey(janela, GLFW_KEY_RIGHT);
+            controlos.direcaoRoda = atualizarDirecaoRoda(
+                controlos.direcaoRoda, esquerda, direita, delta);
+            if (!movimento.pausado()) {
+                controlos.desvioLateral = atualizarDesvioLateral(
+                    controlos.desvioLateral, static_cast<float>(movimento.velocidade()),
+                    controlos.direcaoRoda, delta);
+                controlos.guinada = std::abs(movimento.velocidade()) > 0.01
+                    ? 0.5f * controlos.direcaoRoda : 0.f;
+            }
             // Escala visual relativa à largura do trilho. A bicicleta mede
             // 1,225 m entre eixos e tem pneus de raio 0,3688 m.
-            constexpr float escala = 0.5f;
-            auto bike = posicionarBicicleta(navegacao, terreno, movimento.distancia(),
-                                            movimento.velocidade(), 1.225f*escala, 0.3688f*escala);
+            PoseBicicleta bike = posicionarBicicleta(
+                navegacao, terreno, static_cast<float>(movimento.distancia()),
+                movimento.velocidade(), entreEixos, raioRoda,
+                controlos.desvioLateral, controlos.guinada);
+            const glm::vec3 inicioColisao = glm::vec3(bikeAnterior.modelo[3]);
+            const glm::vec3 fimColisao = glm::vec3(bike.modelo[3]);
+            if (colidiuComObstaculos({inicioColisao.x, inicioColisao.z},
+                                     {fimColisao.x, fimColisao.z},
+                                     raioBicicleta, cena.obstaculos)) {
+                if (!controlos.colisaoAnterior)
+                    std::cout << "Colisão com uma árvore. Recua para continuar.\n";
+                controlos.colisaoAnterior = true;
+                movimento.pararPorColisao(distanciaAnterior);
+                controlos.desvioLateral = desvioAnterior;
+                controlos.guinada = 0.f;
+                bike = posicionarBicicleta(
+                    navegacao, terreno, static_cast<float>(distanciaAnterior),
+                    0.f, entreEixos, raioRoda, desvioAnterior, 0.f);
+            } else controlos.colisaoAnterior = false;
+            if (avancar && !recuar && !movimento.pausado() && movimento.velocidade() > 0.0) {
+                constexpr float voltasPedaisPorSegundo = 1.f;
+                controlos.fasePedais += static_cast<float>(delta) * voltasPedaisPorSegundo;
+                if (controlos.fasePedais >= 1.f) controlos.fasePedais -= 1.f;
+            }
             const Vista vista = controlos.mapaAereo ? Vista{{0,174,64},{0,30,14}}
                 : controlos.seguir ? bike.camara
                 : vistaPiloto(bike, escala, movimento.velocidade(), controlos.oscilacao);
@@ -101,7 +162,9 @@ int main(int argc, char **argv) {
                 float sol = terreno.vertices[z*terreno.largura+x].sol;
                 float voltas = bike.rotacaoRodas / glm::two_pi<float>();
                 desenharAvatar(avatar, largura, altura, vista.olho, vista.alvo,
-                               glm::scale(bike.modelo,glm::vec3(escala)),voltas,voltas/3.f,sol,!controlos.seguir && !controlos.mapaAereo);
+                               glm::scale(bike.modelo,glm::vec3(escala)),voltas,
+                               controlos.fasePedais,controlos.direcaoRoda,sol,
+                               !controlos.seguir && !controlos.mapaAereo);
             }
             glfwSwapBuffers(janela);
         }

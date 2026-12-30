@@ -26,5 +26,6 @@ Avatar criarAvatar();
 // As fases são medidas em voltas completas. A matriz inclui a escala do conjunto.
 void desenharAvatar(const Avatar &avatar, int largura, int altura,
                     glm::vec3 olho, glm::vec3 alvo, const glm::mat4 &modelo,
-                    float voltaRodas, float voltaPedais, float sol, bool primeiraPessoa=false);
+                    float voltaRodas, float voltaPedais, float direcaoRoda,
+                    float sol, bool primeiraPessoa=false);
 void libertarAvatar(const Avatar &avatar);

@@ -14,6 +14,15 @@ void Movimento::reiniciar() {
     travagem = 0;
 }
 
+void Movimento::pararPorColisao(double distanciaSegura) {
+    if (!std::isfinite(distanciaSegura) || distanciaSegura < 0.0 ||
+        distanciaSegura > limite)
+        throw std::invalid_argument("Distância de colisão inválida");
+    s = distanciaSegura;
+    v = 0.0;
+    travagem = 0;
+}
+
 void Movimento::atualizar(double segundos, bool avancar, bool recuar) {
     if (emPausa || segundos <= 0.0 || !std::isfinite(segundos)) return;
     const int sentido = int(avancar) - int(recuar);
@@ -21,17 +30,19 @@ void Movimento::atualizar(double segundos, bool avancar, bool recuar) {
     if (sentido != travagem) travagem = 0;
     if (sentido * v < 0.0) travagem = sentido;
 
-    constexpr double maxima = 14.0, maximaRecuo = 5.0;
-    constexpr double aceleracao = 5.0, desaceleracao = 9.0;
+    constexpr double maxima = 6.5, maximaRecuo = 1.5;
+    constexpr double aceleracao = 1.2, desaceleracao = 3.5;
+    constexpr double desaceleracaoLivre = 0.25;
     const bool travar = travagem != 0 || (avancar && recuar);
-    double alvo = v; // Ao largar as teclas mantém a velocidade de cruzeiro.
+    double alvo = 0.0;
     if (travar) alvo = 0.0;
     else if (avancar) alvo = maxima;
     else if (recuar) alvo = -maximaRecuo;
 
     // Integrar a fase acelerada e a fase uniforme separadamente, mesmo
     // quando se atinge a velocidade pretendida a meio de um fotograma.
-    const double taxa = travar ? desaceleracao : aceleracao;
+    const double taxa = travar ? desaceleracao
+                      : (avancar || recuar ? aceleracao : desaceleracaoLivre);
     const double tempo = std::abs(alvo - v) / taxa;
     const double duracao = std::min(segundos, tempo);
     const double nova = segundos >= tempo ? alvo : v + std::copysign(taxa * duracao, alvo - v);

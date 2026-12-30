@@ -174,13 +174,15 @@ void inteiro(GLuint programa, const char *nome, int valor) {
     glUniform1i(glGetUniformLocation(programa,nome),valor);
 }
 
-void desenhar(const ModeloAvatar &m, GLuint programa, float volta, bool soProfundidade) {
+void desenhar(const ModeloAvatar &m, GLuint programa, float volta, float direcaoRoda,
+              bool soProfundidade) {
     glBindVertexArray(m.vao);
     glBindBuffer(GL_ARRAY_BUFFER,m.poses);
     // Mudar os offsets do VBO em vez de reenviar os vértices a cada frame.
     float pose = (volta-std::floor(volta))*m.fotogramas;
     unsigned atual = unsigned(pose)%m.fotogramas;
     glUniform1f(glGetUniformLocation(programa,"fase"),pose-std::floor(pose));
+    glUniform1f(glGetUniformLocation(programa,"direcaoRoda"),direcaoRoda);
     for (int i=0;i<2;++i) {
         const unsigned fotograma = (atual+i)%m.fotogramas;
         const std::size_t inicio = std::size_t(fotograma)*m.vertices*6;
@@ -259,7 +261,7 @@ Avatar criarAvatar() {
 
 void desenharAvatar(const Avatar &a, int largura, int altura, glm::vec3 olho,
                     glm::vec3 alvo, const glm::mat4 &modelo, float voltaRodas,
-                    float voltaPedais, float sol, bool primeiraPessoa) {
+                    float voltaPedais, float direcaoRoda, float sol, bool primeiraPessoa) {
     if (largura<=0 || altura<=0) return;
     glm::mat4 vp = glm::perspective(glm::radians(62.f),float(largura)/altura,0.1f,500.f)
                  * glm::lookAt(olho,alvo,glm::vec3(0,1,0));
@@ -289,9 +291,9 @@ void desenharAvatar(const Avatar &a, int largura, int altura, glm::vec3 olho,
     matriz(a.profundidade,"modelo",modelo);
     inteiro(a.profundidade,"bicicleta",1);
     glUniform1f(glGetUniformLocation(a.profundidade,"pedal"),voltaPedais);
-    desenhar(a.bicicleta,a.profundidade,voltaRodas,true);
+    desenhar(a.bicicleta,a.profundidade,voltaRodas,direcaoRoda,true);
     inteiro(a.profundidade,"bicicleta",0);
-    desenhar(a.ciclista,a.profundidade,voltaPedais,true);
+    desenhar(a.ciclista,a.profundidade,voltaPedais,direcaoRoda,true);
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glViewport(0,0,largura,altura);
 
@@ -319,9 +321,9 @@ void desenharAvatar(const Avatar &a, int largura, int altura, glm::vec3 olho,
     glUniform3fv(glGetUniformLocation(a.programa,"olhoLocal"),1,glm::value_ptr(olho));
     inteiro(a.programa,"bicicleta",1);
     glUniform1f(glGetUniformLocation(a.programa,"pedal"),voltaPedais);
-    desenhar(a.bicicleta,a.programa,voltaRodas,false);
+    desenhar(a.bicicleta,a.programa,voltaRodas,direcaoRoda,false);
     inteiro(a.programa,"bicicleta",0);
-    desenhar(a.ciclista,a.programa,voltaPedais,false);
+    desenhar(a.ciclista,a.programa,voltaPedais,direcaoRoda,false);
     glBindVertexArray(0);
     glActiveTexture(GL_TEXTURE0);
 }

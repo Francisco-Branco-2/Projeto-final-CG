@@ -1,5 +1,6 @@
 #pragma once
 #include <GL/glew.h>
+#include "ambiente/trilho/colisao.h"
 #include "ambiente/terreno/terreno.h"
 #include "ambiente/skybox.h"
 
@@ -10,6 +11,7 @@ struct Malha {
 
 struct Cena {
     Malha solo, arvores, trilho;
+    std::vector<ObstaculoCircular> obstaculos;
     Skybox ceu;
     GLuint programa, texturas[3];
     GLint matriz, tipo, olho;

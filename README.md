@@ -42,8 +42,9 @@ make -j4     # Compilar em paralelo e executar
 
 | Tecla | Função |
 | --- | --- |
-| W ou ↑ | Acelerar para a frente ou travar durante o recuo. |
+| W ou ↑ | Acelerar para a frente ou travar durante o recuo; pedalar enquanto pressionada. |
 | S ou ↓ | Travar durante o avanço ou recuar a partir da posição de repouso. |
+| A ou ← / D ou → | Virar a roda dianteira e curvar para a esquerda/direita enquanto avança. |
 | W e S em simultâneo | Travar até parar. |
 | Espaço | Pausar ou retomar. |
 | R | Voltar à partida, com velocidade zero e sem pausa. |
@@ -52,7 +53,11 @@ make -j4     # Compilar em paralelo e executar
 | B | Ativar ou desativar a oscilação da cabeça em primeira pessoa. |
 | Esc | Fechar a simulação. |
 
-Ao largar as teclas, a bicicleta mantém a velocidade. Para inverter o sentido, trava até parar, larga a tecla e volta a premi-la.
+Ao largar W e S, a bicicleta abranda gradualmente. Para inverter o sentido, trava até parar, larga a tecla e volta a premi-la.
+Ao largar W/↑, os pedais param na posição atual, embora as rodas continuem a girar por inércia.
+O movimento acelera progressivamente, abranda por resistência ao rolamento e trava mais depressa com S/↓. O limite é 6,5 unidades de mundo por segundo para a frente e 1,5 em recuo.
+A direção desloca a bicicleta gradualmente, apenas enquanto se move, e permanece limitada à largura do trilho.
+Ao colidir com uma árvore, a bicicleta pára; recua para evitar o obstáculo.
 
 ### Créditos
 

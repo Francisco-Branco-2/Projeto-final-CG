@@ -6,6 +6,7 @@ layout(location=3) in vec3 fim;
 layout(location=4) in vec3 normalFim;
 uniform float fase;
 uniform float pedal;
+uniform float direcaoRoda;
 uniform bool bicicleta;
 uniform bool primeiraPessoa;
 uniform vec3 olhoLocal;
@@ -36,6 +37,13 @@ void main() {
             vec2 haste = vec2(0,peca==4 ? -0.17 : 0.17);
             pos.yz += r*haste-haste;
         }
+    }
+    if (bicicleta && peca == 1) {
+        float c = cos(direcaoRoda), s = sin(direcaoRoda);
+        mat2 r = mat2(c,-s,s,c);
+        vec2 eixo = vec2(0.0,0.6125);
+        pos.xz = eixo + r*(pos.xz-eixo);
+        norm.xz = r*norm.xz;
     }
     // Perspetiva próxima: abrir os cotovelos sem deslocar as luvas dos punhos.
     if (primeiraPessoa && !bicicleta) {

@@ -7,6 +7,7 @@ public:
     void atualizar(double segundos, bool avancar, bool recuar);
     void alternarPausa() { emPausa = !emPausa; }
     void reiniciar();
+    void pararPorColisao(double distanciaSegura);
 
     double distancia() const { return s; }
     double velocidade() const { return v; }

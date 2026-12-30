@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 GLuint shader(GLenum tipo, const char *nome) {
@@ -128,7 +129,9 @@ Cena criarCena(const Terreno &terreno, const Percurso &percurso) {
                         shader(GL_FRAGMENT_SHADER,"shaders/skybox/skybox.frag")});
     cena.ceu = criarSkybox(ceu);
     cena.solo = carregar(terreno);
-    cena.arvores = carregar(criarVegetacao(terreno, percurso));
+    Vegetacao vegetacao = criarVegetacao(terreno, percurso);
+    cena.arvores = carregar(vegetacao.malha);
+    cena.obstaculos = std::move(vegetacao.obstaculos);
     cena.trilho = carregarTrilho(terreno, percurso);
     glUseProgram(cena.programa);
     const char *nomes[] = {"relva", "terra", "rocha"};
