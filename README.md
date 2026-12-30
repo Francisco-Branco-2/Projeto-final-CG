@@ -1,0 +1,61 @@
+# BikeTrail — Serra da Estrela
+
+Simulação de downhill em C++17 e OpenGL. O ciclista segue o trilho automaticamente. O utilizador controla a velocidade, o sentido e a câmara. O relevo parte do mapa de altitudes da Torre e é adaptado em memória para criar a descida e as bermas.
+
+## Dependências
+
+É necessária uma sessão gráfica com OpenGL 3.3 ou superior. Os modelos, as texturas e o mapa de altitudes já estão convertidos.
+
+No Fedora, instala as dependências uma vez.
+
+```bash
+sudo dnf install git make gcc-c++ glew-devel glfw-devel glm-devel libglvnd-devel
+```
+
+Em Ubuntu ou Debian, usa os pacotes equivalentes.
+
+```bash
+sudo apt update
+sudo apt install git build-essential libglew-dev libglfw3-dev libglm-dev libgl-dev
+```
+
+## Compilar e jogar
+
+Para obter uma nova cópia e abrir a simulação, executa estes comandos.
+
+```bash
+git clone https://github.com/Francisco-Branco-2/Projeto-final-CG.git
+cd Projeto-final-CG
+make
+```
+
+Se já tens o projeto, abre o terminal na pasta que contém o Makefile e executa apenas `make`. A janela abre em primeira pessoa com a bicicleta parada. Mantém W premido para arrancar.
+
+```bash
+make all     # Compilar sem abrir a janela
+make run     # Compilar se necessário e executar
+make clean   # Remover a pasta build
+make -j4     # Compilar em paralelo e executar
+```
+
+## Teclado
+
+| Tecla | Função |
+| --- | --- |
+| W ou ↑ | Acelerar para a frente ou travar durante o recuo. |
+| S ou ↓ | Travar durante o avanço ou recuar a partir da posição de repouso. |
+| W e S em simultâneo | Travar até parar. |
+| Espaço | Pausar ou retomar. |
+| R | Voltar à partida, com velocidade zero e sem pausa. |
+| C | Alternar entre primeira pessoa e terceira pessoa atrás do ciclista. Também sai da vista aérea. |
+| M | Mostrar a vista aérea ou regressar à câmara anterior. |
+| B | Ativar ou desativar a oscilação da cabeça em primeira pessoa. |
+| Esc | Fechar a simulação. |
+
+Ao largar as teclas, a bicicleta mantém a velocidade. Para inverter o sentido, trava até parar, larga a tecla e volta a premi-la.
+
+### Créditos
+
+- [Full-Suspension Mountain Bike](https://vinish.dev/free-3d-models/premium-bicycles) por [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selim ajustado, animação de rodas e pedais adaptada, materiais convertidos e montagem com piloto.
+- [Motocross Rider Character](https://mint.gg/free-3d-models/motocross-rider-character) da Mint, CC0 1.0. Esqueleto, pesos, luvas e animação criados para o projeto.
+- Altimetria da Torre, MDT 10 m da Direção-Geral do Território. O trajeto é uma spline criada para a simulação.

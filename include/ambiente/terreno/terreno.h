@@ -19,4 +19,4 @@ struct Terreno {
 };
 
 // Com normaisCPU=false, preencher as normais na GPU antes de desenhar.
-Terreno criarTerreno(const char *ficheiro, bool normaisCPU = true);
+Terreno criarTerreno(const char *ficheiro, bool normaisCPU = true, bool descida = false);

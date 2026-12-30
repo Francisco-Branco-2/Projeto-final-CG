@@ -10,7 +10,7 @@ int indice(ivec2 p) {
 }
 
 vec3 posicao(ivec2 p) {
-    vec2 xz = vec2(p - tamanho/2) * passo;
+    vec2 xz = (vec2(p) - 0.5 * vec2(tamanho - 1)) * passo;
     return vec3(xz.x, alturas[indice(p)], xz.y);
 }
 

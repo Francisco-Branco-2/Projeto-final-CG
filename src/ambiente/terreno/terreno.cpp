@@ -1,18 +1,49 @@
+#include "ambiente/trilho/percurso.h"
 #include "ambiente/terreno/terreno.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 
-Terreno criarTerreno(const char *ficheiro, bool normaisCPU) {
-    // O Makefile converte o PNG em PGM binário de 16 bits.
+namespace {
+// A escala converte a amplitude do relevo para as mesmas unidades de X e Z.
+// Os PGM sem metadados mantêm a escala do terreno original.
+void lerComentarios(std::istream &entrada, float &escalaY) {
+    while ((entrada >> std::ws).peek() == '#') {
+        entrada.get();
+        std::string linha, chave, extra;
+        std::getline(entrada, linha);
+        std::istringstream dados(linha);
+        dados >> chave;
+        if (chave == "escala_y") {
+            if (escalaY >= 0.f || !(dados >> escalaY) || !std::isfinite(escalaY) ||
+                escalaY < 0.f || (dados >> extra))
+                throw std::runtime_error("Escala vertical do mapa inválida");
+        }
+    }
+}
+}
+
+Terreno criarTerreno(const char *ficheiro, bool normaisCPU, bool descida) {
     std::ifstream entrada(ficheiro, std::ios::binary);
     std::string formato;
     int largura, fundo, maximo;
-    if (!(entrada >> formato >> largura >> fundo >> maximo) ||
-        formato != "P5" || (maximo != 255 && maximo != 65535) || largura < 2 || fundo < 2 ||
-        largura > 4096 || fundo > 4096 || entrada.get() != '\n')
+    float escalaY = -1.f;
+    if (!(entrada >> formato) || formato != "P5")
+        throw std::runtime_error("Esperado um mapa PGM binário (P5)");
+    lerComentarios(entrada, escalaY);
+    entrada >> largura;
+    lerComentarios(entrada, escalaY);
+    entrada >> fundo;
+    lerComentarios(entrada, escalaY);
+    if (!(entrada >> maximo) || (maximo != 255 && maximo != 65535) ||
+        largura < 2 || fundo < 2 || largura > 4096 || fundo > 4096)
         throw std::runtime_error("Mapa de alturas inválido");
+    // Consumir apenas o fim da linha. O primeiro byte binário pode ser um espaço.
+    if (entrada.peek() == '\r') entrada.get();
+    if (entrada.get() != '\n') throw std::runtime_error("Cabeçalho PGM inválido");
+    if (escalaY < 0.f) escalaY = maximo == 255 ? 40.f : 70.f;
 
     Terreno terreno;
     terreno.largura = largura;
@@ -29,11 +60,13 @@ Terreno criarTerreno(const char *ficheiro, bool normaisCPU) {
             throw std::runtime_error("Mapa incompleto");
         for (int x = 0; x < largura; x++) {
             int amostra = bytes == 1 ? linha[x] : 256*linha[2*x]+linha[2*x+1];
-            float y = (bytes == 1 ? 40.f : 70.f) * amostra / maximo;
+            float y = escalaY * (float(amostra) / maximo);
             terreno.vertices.push_back({{(x - (largura-1)*0.5f)*passo, y, (z - (fundo-1)*0.5f)*passo},
                                         glm::vec3(0), {x*passo/6, z*passo/6}});
         }
     }
+
+    if (descida && largura >= 256 && largura == fundo) moldarEncosta(terreno);
 
     // Luz rasante da esquerda. Propagar a sombra das cristas ao longo de cada linha.
     for (int z = 0; z < fundo; z++) {

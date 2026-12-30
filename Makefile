@@ -1,20 +1,28 @@
-CXXFLAGS = -O2 -std=c++17 -Wall -Wextra -Iinclude -MMD -MP
-FONTES = src/main.cpp $(wildcard src/ambiente/*.cpp src/ambiente/terreno/*.cpp)
-OBJETOS = $(FONTES:%.cpp=build/%.o)
+.DEFAULT_GOAL := run
+.DELETE_ON_ERROR:
 
-.PHONY: terreno
-terreno: build/terreno
-	./build/terreno
+CXXFLAGS ?= -O2 -Wall -Wextra
+CPPFLAGS += -Iinclude
+LDLIBS += -lGLEW -lglfw -lGL
+FONTES := src/main.cpp $(wildcard src/ambiente/*.cpp src/ambiente/terreno/*.cpp src/ambiente/trilho/*.cpp)
+OBJETOS := $(FONTES:%.cpp=build/%.o)
+MAPA ?= assets/heightmaps/torre.pgm
 
-build/terreno: $(OBJETOS) | build/serra.pgm
-	$(CXX) $(OBJETOS) -o $@ -lGLEW -lglfw -lGL
+.PHONY: run terreno all clean
 
-build/serra.pgm: assets/heightmaps/alpina.png
-	mkdir -p build
-	magick $< -strip -depth 16 $@
+run terreno: build/terreno | $(MAPA) assets/avatar/bicicleta.bin assets/avatar/ciclista.bin
+	./build/terreno "$(MAPA)"
+
+all: build/terreno
+
+build/terreno: $(OBJETOS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 build/%.o: %.cpp Makefile
-	mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	@mkdir -p $(@D)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -MMD -MP -c $< -o $@
+
+clean:
+	$(RM) -r build
 
 -include $(OBJETOS:.o=.d)

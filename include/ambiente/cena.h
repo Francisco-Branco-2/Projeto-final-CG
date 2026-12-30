@@ -9,13 +9,15 @@ struct Malha {
 };
 
 struct Cena {
-    Malha solo, arvores;
+    Malha solo, arvores, trilho;
     Skybox ceu;
     GLuint programa, texturas[3];
-    GLint matriz, plantas, olho;
+    GLint matriz, tipo, olho;
 };
 
+struct Percurso;
+
 Terreno prepararTerreno(const char *mapa);
-Cena criarCena(const Terreno &terreno);
-void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho);
+Cena criarCena(const Terreno &terreno, const Percurso &percurso);
+void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm::vec3 alvo);
 void libertarCena(const Cena &cena);
