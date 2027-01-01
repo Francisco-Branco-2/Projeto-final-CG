@@ -3,17 +3,21 @@
 #include "ambiente/trilho/percurso.h"
 #include "ambiente/trilho/navegacao.h"
 #include "ambiente/trilho/movimento.h"
+#include "ambiente/trilho/corrida.h"
 #include "ambiente/trilho/bicicleta.h"
 #include "ambiente/trilho/colisao.h"
 #include "ambiente/avatar.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 struct Controlos {
     Movimento movimento;
+    Corrida corrida;
     float fasePedais = 0.f;
     float direcaoRoda = 0.f;
     float desvioLateral = 0.f;
@@ -21,7 +25,9 @@ struct Controlos {
     bool oscilacao = true;
     bool seguir = false;
     bool mapaAereo = false;
+    bool noite = false;
     bool colisaoAnterior = false;
+    bool chegadaAvisada = false;
 };
 
 void tecla(GLFWwindow *janela, int codigo, int, int acao, int) {
@@ -32,15 +38,18 @@ void tecla(GLFWwindow *janela, int codigo, int, int acao, int) {
         case GLFW_KEY_SPACE: c.movimento.alternarPausa(); break;
         case GLFW_KEY_R:
             c.movimento.reiniciar();
+            c.corrida.reiniciar();
             c.fasePedais = 0.f;
             c.direcaoRoda = 0.f;
             c.desvioLateral = 0.f;
             c.guinada = 0.f;
             c.colisaoAnterior = false;
+            c.chegadaAvisada = false;
             break;
         case GLFW_KEY_M: c.mapaAereo = !c.mapaAereo; break;
         case GLFW_KEY_C: c.mapaAereo = false; c.seguir = !c.seguir; break;
         case GLFW_KEY_B: c.oscilacao = !c.oscilacao; break;
+        case GLFW_KEY_N: c.noite = !c.noite; break;
         default: return;
     }
     glfwSetWindowTitle(janela, c.movimento.pausado() ? "Bike Trail - Pausa" : "Bike Trail");
@@ -73,7 +82,8 @@ int main(int argc, char **argv) {
         Terreno terreno = prepararTerreno(mapa);
         Percurso percurso = criarPercurso(terreno);
         Navegacao navegacao(terreno, percurso);
-        Controlos controlos{Movimento(navegacao.comprimento())};
+        Controlos controlos{Movimento(navegacao.comprimento()),
+                            Corrida(navegacao.comprimento())};
         glfwSetWindowUserPointer(janela, &controlos);
         glfwSetKeyCallback(janela, tecla);
         Cena cena = criarCena(terreno, percurso);
@@ -81,7 +91,7 @@ int main(int argc, char **argv) {
         std::cout << "W/↑ e S/↓: acelerar ou travar. Prima de novo após parar para inverter.\n"
                      "A/← e D/→: virar a roda dianteira e curvar enquanto avança.\n"
                      "Ao colidir com um obstáculo, a bicicleta pára; desvia ou recua para continuar.\n"
-                     "Espaço: pausa | R: reiniciar | B: oscilação da câmara | C: mudar vista | M: vista aérea | Esc: sair\n";
+                     "Espaço: pausa | R: reiniciar | B: oscilação da câmara | C: mudar vista | M: vista aérea | N: modo noturno | Esc: sair\n";
         constexpr float escala = 0.5f;
         constexpr float entreEixos = 1.225f * escala;
         constexpr float raioRoda = 0.3688f * escala;
@@ -112,6 +122,16 @@ int main(int argc, char **argv) {
             const bool recuar =
                 glfwGetKey(janela, GLFW_KEY_S) || glfwGetKey(janela, GLFW_KEY_DOWN);
             movimento.atualizar(delta, avancar, recuar);
+            controlos.corrida.atualizar(
+                movimento.pausado() ? 0.0 : delta,
+                movimento.distancia(), avancar);
+            if (controlos.corrida.finalizada() && !controlos.chegadaAvisada) {
+                std::ostringstream tempo;
+                tempo << std::fixed << std::setprecision(2) << controlos.corrida.tempo();
+                std::cout << "Chegada! Tempo: " << tempo.str() << " s\n";
+                controlos.chegadaAvisada = true;
+                movimento.pararPorColisao(movimento.distancia());
+            }
             const bool esquerda =
                 glfwGetKey(janela, GLFW_KEY_A) || glfwGetKey(janela, GLFW_KEY_LEFT);
             const bool direita =
@@ -154,16 +174,34 @@ int main(int argc, char **argv) {
             const Vista vista = controlos.mapaAereo ? Vista{{0,174,64},{0,30,14}}
                 : controlos.seguir ? bike.camara
                 : vistaPiloto(bike, escala, movimento.velocidade(), controlos.oscilacao);
-            desenharCena(cena, largura, altura, vista.olho, vista.alvo);
+            const float fov = controlos.seguir
+                ? std::clamp(62.f + 8.f * glm::smoothstep(0.f,6.5f,
+                    static_cast<float>(std::abs(movimento.velocidade()))),
+                    62.f,70.f)
+                : 62.f;
+            if (!movimento.pausado() && !controlos.corrida.finalizada()) {
+                const double kmh = Corrida::velocidadeKmH(movimento.velocidade());
+                std::ostringstream titulo;
+                titulo << "Bike Trail - " << std::fixed << std::setprecision(1)
+                       << kmh << " km/h";
+                if (controlos.corrida.iniciada())
+                    titulo << " - " << std::setprecision(1)
+                           << controlos.corrida.tempo() << " s";
+                glfwSetWindowTitle(janela, titulo.str().c_str());
+            }
+            desenharCena(cena, largura, altura, vista.olho, vista.alvo,
+                         fov, controlos.noite);
              {
                 const glm::vec3 local = (glm::vec3(bike.modelo[3])-terreno.vertices.front().posicao)/terreno.passo;
                 int x = std::clamp(int(local.x+0.5f),0,terreno.largura-1);
                 int z = std::clamp(int(local.z+0.5f),0,terreno.fundo-1);
                 float sol = terreno.vertices[z*terreno.largura+x].sol;
+                if (controlos.noite) sol *= 0.28f;
                 float voltas = bike.rotacaoRodas / glm::two_pi<float>();
                 desenharAvatar(avatar, largura, altura, vista.olho, vista.alvo,
                                glm::scale(bike.modelo,glm::vec3(escala)),voltas,
                                controlos.fasePedais,controlos.direcaoRoda,sol,
+                               fov,
                                !controlos.seguir && !controlos.mapaAereo);
             }
             glfwSwapBuffers(janela);

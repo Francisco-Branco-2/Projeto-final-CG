@@ -8,7 +8,7 @@ FONTES := src/main.cpp $(wildcard src/ambiente/*.cpp src/ambiente/terreno/*.cpp 
 OBJETOS := $(FONTES:%.cpp=build/%.o)
 MAPA ?= assets/heightmaps/torre.pgm
 
-.PHONY: run terreno all clean test-movimento test-direcao test-colisao
+.PHONY: run terreno all clean test-movimento test-direcao test-colisao test-corrida
 
 run terreno: build/terreno | $(MAPA) assets/avatar/bicicleta.bin assets/avatar/ciclista.bin
 	./build/terreno "$(MAPA)"
@@ -23,6 +23,13 @@ test-direcao: build/direcao-test
 
 test-colisao: build/colisao-test
 	./build/colisao-test
+
+test-corrida: build/corrida-test
+	./build/corrida-test
+
+build/corrida-test: tests/corrida_test.cpp src/ambiente/trilho/corrida.cpp include/ambiente/trilho/corrida.h
+	@mkdir -p $(@D)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -MMD -MP $(filter %.cpp,$^) -o $@
 
 build/colisao-test: tests/colisao_test.cpp src/ambiente/trilho/colisao.cpp include/ambiente/trilho/colisao.h
 	@mkdir -p $(@D)
@@ -46,4 +53,4 @@ build/%.o: %.cpp Makefile
 clean:
 	$(RM) -r build
 
--include $(OBJETOS:.o=.d) build/movimento-test.d build/direcao-test.d build/colisao-test.d
+-include $(OBJETOS:.o=.d) build/movimento-test.d build/direcao-test.d build/colisao-test.d build/corrida-test.d

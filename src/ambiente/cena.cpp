@@ -178,17 +178,19 @@ Cena criarCena(const Terreno &terreno, const Percurso &percurso) {
     return cena;
 }
 
-void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm::vec3 alvo) {
+void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho,
+                  glm::vec3 alvo, float fov, bool noite) {
     glViewport(0, 0, largura, altura);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(cena.programa);
 
     // Os vértices já estão no espaço do mundo, por isso M é a identidade.
     glm::mat4 V = glm::lookAt(olho, alvo, glm::vec3(0,1,0));
-    glm::mat4 P = glm::perspective(glm::radians(62.f), float(largura)/altura, 0.1f, 500.f);
+    glm::mat4 P = glm::perspective(glm::radians(fov), float(largura)/altura, 0.1f, 500.f);
     glm::mat4 MVP = P * V;
     glUniformMatrix4fv(cena.matriz, 1, GL_FALSE, glm::value_ptr(MVP));
     glUniform3fv(cena.olho, 1, glm::value_ptr(olho));
+    glUniform1f(glGetUniformLocation(cena.programa, "noite"), noite ? 1.f : 0.f);
 
     enum { SOLO = 0, VEGETACAO = 1, TRILHO = 2, ESTRUTURAS = 3 };
     glUniform1i(cena.tipo, SOLO);
@@ -203,7 +205,7 @@ void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm
     glDisable(GL_POLYGON_OFFSET_FILL);
     glUniform1i(cena.tipo, ESTRUTURAS);
     desenhar(cena.estruturas);
-    desenharCeu(cena.ceu, P, V);
+    desenharCeu(cena.ceu, P, V, noite);
 }
 
 void libertarCena(const Cena &cena) {

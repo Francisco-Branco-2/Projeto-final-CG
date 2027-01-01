@@ -51,6 +51,7 @@ make -j4     # Compilar em paralelo e executar
 | C | Alternar entre primeira pessoa e terceira pessoa atrás do ciclista. Também sai da vista aérea. |
 | M | Mostrar a vista aérea ou regressar à câmara anterior. |
 | B | Ativar ou desativar a oscilação da cabeça em primeira pessoa. |
+| N | Alternar entre o modo diurno e o modo noturno. |
 | Esc | Fechar a simulação. |
 
 Ao largar W e S, a bicicleta abranda gradualmente. Para inverter o sentido, trava até parar, larga a tecla e volta a premi-la.
@@ -58,6 +59,8 @@ Ao largar W/↑, os pedais param na posição atual, embora as rodas continuem a
 O movimento acelera progressivamente, abranda por resistência ao rolamento e trava mais depressa com S/↓. O limite é 6,5 unidades de mundo por segundo para a frente e 1,5 em recuo.
 A direção desloca a bicicleta gradualmente, apenas enquanto se move, e permanece limitada à largura do trilho.
 A descida começa numa cabine vermelha com rampa e termina na faixa axadrezada sob a tenda vermelha. Se a bicicleta parar ao tocar numa árvore ou num apoio, recua e ajusta a direção.
+Ao carregar em W/↑ pela primeira vez, começa o cronómetro da corrida; o tempo aparece no terminal ao cruzar a chegada.
+Na vista em terceira pessoa, o FOV aumenta gradualmente com a velocidade. A conversão adotada usa 1 unidade do mundo = 1 metro, pelo que 6,5 unidades/s correspondem a 23,4 km/h.
 
 ### Créditos
 

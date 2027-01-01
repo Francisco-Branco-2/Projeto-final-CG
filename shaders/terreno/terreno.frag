@@ -9,6 +9,7 @@ uniform sampler2D rocha;
 uniform vec3 olho;
 uniform vec2 altitudes;
 uniform vec2 origem;
+uniform float noite;
 uniform int tipo;
 // Centro e direção de avanço em XZ.
 uniform vec4 partida, meta;
@@ -118,6 +119,10 @@ void main() {
                      * (material*difusa + vec3(especular));
     if (tipo == ESTRUTURAS) iluminado += material*.23;
     iluminado *= sombra;
+    if (noite > 0.0) {
+        iluminado = mix(iluminado*vec3(.52,.62,.82), iluminado*vec3(.12,.16,.24),
+                        noite);
+    }
     float nevoa = 0.34*smoothstep(18.0,250.0,distance(olho,ponto));
     cor = vec4(mix(iluminado,vec3(0.77,0.81,0.86),nevoa),1.0);
 }

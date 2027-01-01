@@ -261,9 +261,10 @@ Avatar criarAvatar() {
 
 void desenharAvatar(const Avatar &a, int largura, int altura, glm::vec3 olho,
                     glm::vec3 alvo, const glm::mat4 &modelo, float voltaRodas,
-                    float voltaPedais, float direcaoRoda, float sol, bool primeiraPessoa) {
+                    float voltaPedais, float direcaoRoda, float sol, float fov,
+                    bool primeiraPessoa) {
     if (largura<=0 || altura<=0) return;
-    glm::mat4 vp = glm::perspective(glm::radians(62.f),float(largura)/altura,0.1f,500.f)
+    glm::mat4 vp = glm::perspective(glm::radians(fov),float(largura)/altura,0.1f,500.f)
                  * glm::lookAt(olho,alvo,glm::vec3(0,1,0));
     const float escala = glm::length(glm::vec3(modelo[0]));
     const glm::vec3 centro = glm::vec3(modelo*glm::vec4(0,0.8f,0,1));

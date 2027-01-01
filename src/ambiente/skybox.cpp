@@ -43,17 +43,20 @@ Skybox criarSkybox(GLuint programa) {
     glUseProgram(programa);
     glUniform1i(glGetUniformLocation(programa, "ceu"), 3);
     ceu.inversa = glGetUniformLocation(programa, "inversa");
+    ceu.noite = glGetUniformLocation(programa, "noite");
     return ceu;
 }
 
 // O céu é o último desenho da cena e fica no plano mais distante.
-void desenharCeu(const Skybox &ceu, const glm::mat4 &projecao, const glm::mat4 &vista) {
+void desenharCeu(const Skybox &ceu, const glm::mat4 &projecao, const glm::mat4 &vista,
+                 bool noite) {
     glUseProgram(ceu.programa);
     glActiveTexture(GL_TEXTURE3);
     glBindTexture(GL_TEXTURE_CUBE_MAP, ceu.textura);
     // Usar apenas a rotação da câmara para manter o céu centrado.
     glm::mat4 inversa = glm::inverse(projecao * glm::mat4(glm::mat3(vista)));
     glUniformMatrix4fv(ceu.inversa, 1, GL_FALSE, glm::value_ptr(inversa));
+    glUniform1f(ceu.noite, noite ? 1.f : 0.f);
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
     glBindVertexArray(ceu.vao);

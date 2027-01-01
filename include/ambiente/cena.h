@@ -21,5 +21,6 @@ struct Percurso;
 
 Terreno prepararTerreno(const char *mapa);
 Cena criarCena(const Terreno &terreno, const Percurso &percurso);
-void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho, glm::vec3 alvo);
+void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho,
+                  glm::vec3 alvo, float fov, bool noite);
 void libertarCena(const Cena &cena);
