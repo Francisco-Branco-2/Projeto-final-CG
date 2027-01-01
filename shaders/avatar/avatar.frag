@@ -11,6 +11,10 @@ uniform sampler2DShadow mapaLuz;
 uniform mat4 luzVP;
 uniform vec3 base;
 uniform vec3 olho;
+uniform vec3 lanternaPosicao;
+uniform vec3 lanternaDirecao;
+uniform float lanternaLigada;
+uniform float noite;
 uniform float sol;
 uniform bool temNormal;
 uniform bool temORM;
@@ -54,5 +58,17 @@ void main() {
     vec3 especular = mix(vec3(0.28),albedo,metal);
     vec3 indireta = albedo*ambiente*oclusao + ambiente*especular*fresnel*0.5;
     vec3 direta = difusa*(albedo*(1.0-0.42*metal)+especular*reflexo*1.9);
-    cor = vec4(indireta+visibilidade*vec3(1.18,1.10,0.93)*direta,1.0);
+    vec3 iluminado = indireta+visibilidade*vec3(1.18,1.10,0.93)*direta;
+    if (noite > 0.0) {
+        vec3 paraLanterna = ponto-lanternaPosicao;
+        float distanciaLanterna = length(paraLanterna);
+        float cosinal = dot(normalize(paraLanterna),lanternaDirecao);
+        float cone = smoothstep(.72,.92,cosinal);
+        float atenuacao = 1.0/(1.0+.045*distanciaLanterna+.004*distanciaLanterna*distanciaLanterna);
+        float lanterna = lanternaLigada*cone*atenuacao*lanternaLigada;
+        iluminado += lanterna*vec3(1.55,1.48,1.32)*albedo*
+                     max(dot(n,normalize(lanternaDirecao)),0.0);
+        iluminado *= mix(vec3(.18,.22,.30),vec3(1.),lanternaLigada);
+    }
+    cor = vec4(iluminado,1.0);
 }

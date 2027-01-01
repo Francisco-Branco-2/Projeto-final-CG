@@ -179,7 +179,9 @@ Cena criarCena(const Terreno &terreno, const Percurso &percurso) {
 }
 
 void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho,
-                  glm::vec3 alvo, float fov, bool noite) {
+                  glm::vec3 alvo, float fov, bool noite,
+                  glm::vec3 lanternaPosicao, glm::vec3 lanternaDirecao,
+                  bool lanternaLigada) {
     glViewport(0, 0, largura, altura);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(cena.programa);
@@ -191,6 +193,12 @@ void desenharCena(const Cena &cena, int largura, int altura, glm::vec3 olho,
     glUniformMatrix4fv(cena.matriz, 1, GL_FALSE, glm::value_ptr(MVP));
     glUniform3fv(cena.olho, 1, glm::value_ptr(olho));
     glUniform1f(glGetUniformLocation(cena.programa, "noite"), noite ? 1.f : 0.f);
+    glUniform3fv(glGetUniformLocation(cena.programa, "lanternaPosicao"),
+                 1, glm::value_ptr(lanternaPosicao));
+    glUniform3fv(glGetUniformLocation(cena.programa, "lanternaDirecao"),
+                 1, glm::value_ptr(lanternaDirecao));
+    glUniform1f(glGetUniformLocation(cena.programa, "lanternaLigada"),
+                noite && lanternaLigada ? 1.f : 0.f);
 
     enum { SOLO = 0, VEGETACAO = 1, TRILHO = 2, ESTRUTURAS = 3 };
     glUniform1i(cena.tipo, SOLO);

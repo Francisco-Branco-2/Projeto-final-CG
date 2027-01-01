@@ -26,6 +26,7 @@ struct Controlos {
     bool seguir = false;
     bool mapaAereo = false;
     bool noite = false;
+    bool lanternaLigada = true;
     bool colisaoAnterior = false;
     bool chegadaAvisada = false;
 };
@@ -50,6 +51,7 @@ void tecla(GLFWwindow *janela, int codigo, int, int acao, int) {
         case GLFW_KEY_C: c.mapaAereo = false; c.seguir = !c.seguir; break;
         case GLFW_KEY_B: c.oscilacao = !c.oscilacao; break;
         case GLFW_KEY_N: c.noite = !c.noite; break;
+        case GLFW_KEY_L: c.lanternaLigada = !c.lanternaLigada; break;
         default: return;
     }
     glfwSetWindowTitle(janela, c.movimento.pausado() ? "Bike Trail - Pausa" : "Bike Trail");
@@ -91,7 +93,7 @@ int main(int argc, char **argv) {
         std::cout << "W/↑ e S/↓: acelerar ou travar. Prima de novo após parar para inverter.\n"
                      "A/← e D/→: virar a roda dianteira e curvar enquanto avança.\n"
                      "Ao colidir com um obstáculo, a bicicleta pára; desvia ou recua para continuar.\n"
-                     "Espaço: pausa | R: reiniciar | B: oscilação da câmara | C: mudar vista | M: vista aérea | N: modo noturno | Esc: sair\n";
+                     "Espaço: pausa | R: reiniciar | B: oscilação da câmara | C: mudar vista | M: vista aérea | N: modo noturno | L: lanterna | Esc: sair\n";
         constexpr float escala = 0.5f;
         constexpr float entreEixos = 1.225f * escala;
         constexpr float raioRoda = 0.3688f * escala;
@@ -179,6 +181,10 @@ int main(int argc, char **argv) {
                     static_cast<float>(std::abs(movimento.velocidade()))),
                     62.f,70.f)
                 : 62.f;
+            const glm::vec3 lanternaPosicao =
+                bike.modelo * glm::vec4(0, escala*1.51f, -0.105f*escala, 1);
+            const glm::vec3 lanternaDirecao =
+                glm::normalize(bike.modelo * glm::vec4(0, 0, 1, 0));
             if (!movimento.pausado() && !controlos.corrida.finalizada()) {
                 const double kmh = Corrida::velocidadeKmH(movimento.velocidade());
                 std::ostringstream titulo;
@@ -187,10 +193,15 @@ int main(int argc, char **argv) {
                 if (controlos.corrida.iniciada())
                     titulo << " - " << std::setprecision(1)
                            << controlos.corrida.tempo() << " s";
+                if (controlos.noite)
+                    titulo << " - Lanterna "
+                           << (controlos.lanternaLigada ? "ligada" : "desligada");
                 glfwSetWindowTitle(janela, titulo.str().c_str());
             }
             desenharCena(cena, largura, altura, vista.olho, vista.alvo,
-                         fov, controlos.noite);
+                         fov, controlos.noite,
+                         lanternaPosicao, lanternaDirecao,
+                         controlos.lanternaLigada);
              {
                 const glm::vec3 local = (glm::vec3(bike.modelo[3])-terreno.vertices.front().posicao)/terreno.passo;
                 int x = std::clamp(int(local.x+0.5f),0,terreno.largura-1);
@@ -202,7 +213,10 @@ int main(int argc, char **argv) {
                                glm::scale(bike.modelo,glm::vec3(escala)),voltas,
                                controlos.fasePedais,controlos.direcaoRoda,sol,
                                fov,
-                               !controlos.seguir && !controlos.mapaAereo);
+                               !controlos.seguir && !controlos.mapaAereo,
+                               controlos.noite,
+                               lanternaPosicao, lanternaDirecao,
+                               controlos.lanternaLigada);
             }
             glfwSwapBuffers(janela);
         }

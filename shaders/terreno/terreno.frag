@@ -10,6 +10,9 @@ uniform vec3 olho;
 uniform vec2 altitudes;
 uniform vec2 origem;
 uniform float noite;
+uniform vec3 lanternaPosicao;
+uniform vec3 lanternaDirecao;
+uniform float lanternaLigada;
 uniform int tipo;
 // Centro e direção de avanço em XZ.
 uniform vec4 partida, meta;
@@ -122,6 +125,16 @@ void main() {
     if (noite > 0.0) {
         iluminado = mix(iluminado*vec3(.52,.62,.82), iluminado*vec3(.12,.16,.24),
                         noite);
+        vec3 paraLanterna = ponto-lanternaPosicao;
+        float distanciaLanterna = length(paraLanterna);
+        vec3 direcaoLanterna = normalize(paraLanterna);
+        float cosinal = dot(direcaoLanterna,lanternaDirecao);
+        float cone = smoothstep(.72,.92,cosinal);
+        float atenuacao = 1.0/(1.0+.045*distanciaLanterna+.004*distanciaLanterna*distanciaLanterna);
+        float alcance = smoothstep(42.0,18.0,distanciaLanterna);
+        float lanterna = lanternaLigada*cone*atenuacao*alcance;
+        iluminado += lanterna*vec3(1.55,1.48,1.32)*material*
+                     max(dot(n,normalize(lanternaDirecao+0.18*n)),0.0);
     }
     float nevoa = 0.34*smoothstep(18.0,250.0,distance(olho,ponto));
     cor = vec4(mix(iluminado,vec3(0.77,0.81,0.86),nevoa),1.0);

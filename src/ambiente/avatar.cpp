@@ -262,7 +262,9 @@ Avatar criarAvatar() {
 void desenharAvatar(const Avatar &a, int largura, int altura, glm::vec3 olho,
                     glm::vec3 alvo, const glm::mat4 &modelo, float voltaRodas,
                     float voltaPedais, float direcaoRoda, float sol, float fov,
-                    bool primeiraPessoa) {
+                    bool primeiraPessoa, bool noite,
+                    glm::vec3 lanternaPosicao, glm::vec3 lanternaDirecao,
+                    bool lanternaLigada) {
     if (largura<=0 || altura<=0) return;
     glm::mat4 vp = glm::perspective(glm::radians(fov),float(largura)/altura,0.1f,500.f)
                  * glm::lookAt(olho,alvo,glm::vec3(0,1,0));
@@ -318,6 +320,13 @@ void desenharAvatar(const Avatar &a, int largura, int altura, glm::vec3 olho,
     matriz(a.programa,"luzVP",luzVP);
     glUniform3fv(glGetUniformLocation(a.programa,"olho"),1,glm::value_ptr(olho));
     glUniform1f(glGetUniformLocation(a.programa,"sol"),sol);
+    glUniform1f(glGetUniformLocation(a.programa,"noite"),noite ? 1.f : 0.f);
+    glUniform3fv(glGetUniformLocation(a.programa,"lanternaPosicao"),
+                 1,glm::value_ptr(lanternaPosicao));
+    glUniform3fv(glGetUniformLocation(a.programa,"lanternaDirecao"),
+                 1,glm::value_ptr(lanternaDirecao));
+    glUniform1f(glGetUniformLocation(a.programa,"lanternaLigada"),
+                noite && lanternaLigada ? 1.f : 0.f);
     inteiro(a.programa,"primeiraPessoa",primeiraPessoa);
     glUniform3fv(glGetUniformLocation(a.programa,"olhoLocal"),1,glm::value_ptr(olho));
     inteiro(a.programa,"bicicleta",1);

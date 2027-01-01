@@ -27,5 +27,8 @@ Avatar criarAvatar();
 void desenharAvatar(const Avatar &avatar, int largura, int altura,
                     glm::vec3 olho, glm::vec3 alvo, const glm::mat4 &modelo,
                     float voltaRodas, float voltaPedais, float direcaoRoda,
-                    float sol, float fov=62.f, bool primeiraPessoa=false);
+                    float sol, float fov=62.f, bool primeiraPessoa=false,
+                    bool noite=false, glm::vec3 lanternaPosicao=glm::vec3(0),
+                    glm::vec3 lanternaDirecao=glm::vec3(0,0,1),
+                    bool lanternaLigada=true);
 void libertarAvatar(const Avatar &avatar);
